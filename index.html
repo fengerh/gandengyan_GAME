@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>干瞪眼 · 单机版 v20260722.1400</title>
+<title>干瞪眼 · 单机版 v20260722.1610</title>
 <style>
 :root{
   --felt1:#1e7152; --felt2:#0a3526;
@@ -218,6 +218,19 @@ body{
 .rtable .minus{color:#b03020;font-weight:800}
 .multline{text-align:center;font-size:13px;color:#6b5636;letter-spacing:.08em;margin:6px 0}
 .multline b{color:#8c2f22;font-size:15px}
+/* ============ 战绩统计 ============ */
+.stat-sum{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:6px 0 12px;
+  padding:12px;border:1px solid #d8c9a5;border-radius:10px;background:rgba(255,253,244,.6)}
+.stat-sum .item{text-align:center;min-width:78px}
+.stat-sum .item .k{font-size:11px;color:#8a7355;letter-spacing:.15em}
+.stat-sum .item .v{font-family:"STKaiti","KaiTi",serif;font-weight:900;font-size:26px;line-height:1.1;color:#7c2d12}
+.stat-sum .item .v.score{color:#1e7a46}
+.stat-scroll{max-height:42vh;overflow:auto;margin:4px 0 8px}
+.stat-scroll .rtable th:first-child,.stat-scroll .rtable td:first-child{position:sticky;left:0;background:#fbf5e6;z-index:1}
+.stat-empty{text-align:center;color:#8a7355;font-size:14px;padding:28px 0;letter-spacing:.1em}
+.btn.danger{background:linear-gradient(180deg,#c0422f,#9a2c1e);color:#ffe9b0;border-color:#7a2418}
+.btn.danger:hover{filter:brightness(1.08)}
+.rtable tr.sumrow td{background:rgba(226,178,90,.28);font-weight:800;border-top:2px solid #b39a6a}
 .banner{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .banner span{font-family:"STKaiti","KaiTi",serif;font-weight:900;font-size:clamp(40px,9vw,84px);letter-spacing:.2em;
   color:var(--gold2);text-shadow:0 4px 0 rgba(0,0,0,.5),0 0 40px rgba(243,209,137,.5);
@@ -240,9 +253,10 @@ body{
   <div class="plaque">干瞪眼·单机版</div>
   <div class="chip" id="chipRound">第 <b>1</b> 局</div>
   <div class="chip" id="chipStock">底牌 <b>0</b></div>
-  <div class="chip" id="chipMult">炸弹 ×1</div>
+  <div class="chip" id="chipMult" title="炸弹数：本局已打出的炸弹个数；总倍数：本局当前累计倍数（每炸一次翻倍，封顶×cap）">炸弹 <b>0</b> · 总倍数 ×<b>1</b></div>
   <div class="spacer"></div>
   <button class="btn ghost" id="btnRules">规 则</button>
+  <button class="btn ghost" id="btnStats">战 绩</button>
   <button class="btn ghost" id="btnSound">♪ 开</button>
   <button class="btn" id="btnSetup">开局设置</button>
 </header>
@@ -289,6 +303,9 @@ body{
     <div class="frow"><label>倍数封顶</label>
       <div class="stepper"><button id="capMinus">−</button><span id="capVal">×64</span><button id="capPlus">＋</button></div>
       <div class="note">炸弹与春天累计翻倍，超过封顶按封顶计算</div></div>
+    <div class="frow"><label>王/2 翻倍</label>
+      <div class="seg" id="segHandBonus"></div>
+      <div class="note">开：结算时手里每张大小王或 2 都 ×2（n 张 → ×2ⁿ），仍受倍数封顶限制</div></div>
     <div class="actions"><button class="btn big" id="btnStart">开 始 游 戏</button></div>
   </div>
 </div>
@@ -320,9 +337,25 @@ body{
       <h3>流程与补牌</h3>
       庄家 6 张、闲家 5 张，庄家先出，逆时针轮流，<b>允许憋着不出</b>。一圈无人接牌时：全体补模式由本轮最大者先摸、每人补一张；单人补模式仅最大者摸一张。补牌后由最大者重新领出。底牌摸完则凭手牌继续。
       <h3>结算</h3>
-      先出完者赢。输家失分 = 剩牌张数 × 2<sup>炸弹单元数</sup> × 春天系数。<b>n 张炸弹算 (n−2) 个单元</b>（3张×2、4张×4、5张×8…），按全局累计；<b>春天</b>（全体补=从未出过牌；单人补=从未出牌且从未补牌）×2；倍数封顶可设。
+      先出完者赢。输家失分 = 剩牌张数 × 2<sup>炸弹单元数</sup> × 春天系数。<b>n 张炸弹算 (n−2) 个单元</b>（3张×2、4张×4、5张×8…），按全局累计；<b>春天</b>（全体补=从未出过牌；单人补=从未出牌且从未补牌）×2；倍数封顶可设。<b>王/2 翻倍</b>（开局设置可开）：开启后，输家手里每张大小王（万能牌）或自然 2 都再 ×2（共 k 张 → ×2<sup>k</sup>），同样受倍数封顶限制。
     </div>
     <div class="actions"><button class="btn big" id="btnCloseRules">知道了</button></div>
+  </div>
+</div>
+
+<!-- 战绩统计 -->
+<div class="overlay hidden" id="ovStats">
+  <div class="panel">
+    <button class="closeX" id="btnCloseStats" title="关闭">×</button>
+    <h2>战 绩 统 计</h2><div class="sub" id="statSub"></div>
+    <div class="stat-sum" id="statSum"></div>
+    <div class="stat-scroll">
+      <table class="rtable" id="statTable"></table>
+      <div class="stat-empty" id="statEmpty" style="display:none">暂无战绩，先打几局吧</div>
+    </div>
+    <div class="actions">
+      <button class="btn danger" id="btnClearStats">清 空 战 绩</button>
+    </div>
   </div>
 </div>
 
@@ -337,7 +370,10 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ================= 2. 音效（WebAudio 合成） ================= */
-const SFX={ctx:null,on:true,
+const SFX={ctx:null,on:true,speechDisabled:false,_voices:[],
+  _cacheVoices(){ // 仅缓存本机离线语音（localService），不含联网云端语音
+    try{ if(window.speechSynthesis) this._voices=speechSynthesis.getVoices().filter(v=>v.localService); }catch(e){ this._voices=[]; }
+  },
   ac(){if(!this.ctx)this.ctx=new (window.AudioContext||window.webkitAudioContext)();
     if(this.ctx.state==="suspended")this.ctx.resume();return this.ctx;},
   tone(f,d,type="sine",g=.14,t0=0){if(!this.on)return;try{const c=this.ac(),o=c.createOscillator(),v=c.createGain();
@@ -355,18 +391,26 @@ const SFX={ctx:null,on:true,
   lose(){[392,330,262].forEach((f,i)=>this.tone(f,.25,"sine",.1,i*.15));},
   stamp(){this.tone(180,.1,"square",.12);},
   speak(text){
-    if(!this.on||!window.speechSynthesis)return;
+    if(!this.on||this.speechDisabled||!window.speechSynthesis)return;
     try{
-      const u=new SpeechSynthesisUtterance(text);
-      u.lang="zh-CN";u.rate=1.05;u.pitch=1;
-      const vs=speechSynthesis.getVoices();
+      // 本地合成方案：仅用本机离线语音（localService），杜绝联网云端语音，避免 file:// 下 URL 安全报错
+      let vs=this._voices;
+      if(!vs.length){this._cacheVoices();vs=this._voices;} // 缓存为空时再取一次（仍只过滤离线语音）
       const zh=vs.find(v=>/^(zh|cmn|Chinese)/i.test(v.lang)||/Chinese|中文|普通话/i.test(v.name));
-      if(zh)u.voice=zh;
+      if(!zh)return; // 系统无本机中文离线语音则静默跳过，不设置 voice 以免回退到云端语音再次联网
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang="zh-CN";u.rate=1.05;u.pitch=1;u.voice=zh;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
-    }catch(e){}
+    }catch(e){this.speechDisabled=true;} // 任何异常（如沙箱/无权限）一律禁用语音，避免干扰主流程
   }
 };
+// 初始化本机离线语音缓存：getVoices 首次常为空，监听 voiceschanged 事件刷新
+if(window.speechSynthesis){
+  SFX._cacheVoices();
+  try{ speechSynthesis.addEventListener("voiceschanged",()=>SFX._cacheVoices()); }
+  catch(e){ speechSynthesis.onvoiceschanged=()=>SFX._cacheVoices(); }
+}
 
 /* ================= 3. 规则引擎（纯函数） ================= */
 const RANKS=[3,4,5,6,7,8,9,10,11,12,13,14,15]; // 11=J 12=Q 13=K 14=A 15=2
@@ -432,6 +476,8 @@ function beats(table, cand){
     return table.len < cand.len || (table.len === cand.len && cand.rank > table.rank);
   }
   if(table.type==="bomb") return false;  // 非炸弹压不了炸弹
+  // 王对（大小王）：最大对子，仅能压对子（含 2 对），不能压单/顺/连对/炸弹
+  if(cand.type==="pair"&&cand.wilds===2) return table.type==="pair";
   // 同类型同长度比较
   if(table.type !== cand.type || table.len !== cand.len) return false;
   // 2(rank=15)最大：候选2可压非2，但2不能压2（只能被炸弹压）
@@ -447,8 +493,11 @@ function leadCombos(hand){
     if(g.length)add([g[0]],"single",r,1);
     if(g.length+w>=2&&g.length>=1)add(g.slice(0,Math.min(2,g.length)).concat(g.length<2?hand.filter(isWild).slice(0,2-g.length):[]),"pair",r,1);
     if(g.length+w>=3&&g.length>=1){const use=g.slice(0,Math.min(3,g.length)).concat(g.length<3?hand.filter(isWild).slice(0,3-g.length):[]);add(use,"bomb",r,3);}
-    if(g.length+w>=4&&g.length>=2){const use=g.slice(0,Math.min(4,g.length)).concat(g.length<4?hand.filter(isWild).slice(0,4-g.length):[]);add(use,"bomb",r,4);}
+      if(g.length+w>=4&&g.length>=2){const use=g.slice(0,Math.min(4,g.length)).concat(g.length<4?hand.filter(isWild).slice(0,4-g.length):[]);add(use,"bomb",r,4);}
   }
+  // 王对（大小王）：最大对子，可压任意对子（含 2 对），并可作为领出牌型
+  const JKS=hand.filter(isWild);
+  if(JKS.length>=2)out.push({type:"pair",rank:15,len:1,cards:[JKS[0],JKS[1]],wilds:2});
   // 王不能单独出：两王不组成任何牌型（仅作万能牌替代用）
   // 顺子(≥3张,每点1张) 与 连对(≥2对,每点2张)，含万能牌替代
   for(let r=3;r<=14;r++){
@@ -491,12 +540,15 @@ function sortHand(hand){
 }
 
 /* ================= 4. 全局状态 ================= */
-const CFG={players:4,decks:1,drawMode:"all",cap:64};
+const CFG={players:4,decks:1,drawMode:"all",cap:64,handBonus:false};
 const NAMES=["你","阿宝","翠花","老王","丽丽","大山","小美","老赵"];
 const AVA_COLORS=["#8c2f22","#2d5f4a","#3a4f7a","#6b4a2a","#5a2d5f","#2a5f6b","#7a3a4f","#4f6b2a"];
 let G=null; // 当局状态
-let STATS={play:0,win:0,score:0};
-try{const s=localStorage.getItem("gdy_stats");if(s)STATS=JSON.parse(s);}catch(e){}
+let STATS={play:0,win:0,score:0,rounds:[]};
+try{
+  const s=localStorage.getItem("gdy_stats");
+  if(s){const o=JSON.parse(s);STATS={play:o.play||0,win:o.win||0,score:o.score||0,rounds:Array.isArray(o.rounds)?o.rounds:[]};}
+}catch(e){}
 const saveStats=()=>{try{localStorage.setItem("gdy_stats",JSON.stringify(STATS));}catch(e){}};
 
 function newGame(){
@@ -510,7 +562,7 @@ function newGame(){
   players[0].hand.push(deck[p++]); // 庄家6张
   players.forEach(pl=>pl.hand=sortHand(pl.hand));
   G={players,dealer:0,stock:deck.slice(p),stockTop:p,cur:null,lead:null,leadBy:-1,
-     turn:0,bombUnits:0,round:G?G.round+1:1,over:false,awaitHuman:null,runId:0};
+     turn:0,bombUnits:0,bombCount:0,round:G?G.round+1:1,over:false,awaitHuman:null,runId:0};
 }
 
 /* ================= 5. 渲染 ================= */
@@ -589,8 +641,11 @@ function renderStock(){
   el.classList.toggle("empty",G.stock.length===0);
 }
 function renderChips(){
+  if(!G)return;
   $("#chipRound").innerHTML=`第 <b>${G.round}</b> 局`;
-  $("#chipMult").textContent=`炸弹 ×${Math.min(2**G.bombUnits,CFG.cap)}`;
+  $("#chipStock").innerHTML=`底牌 <b>${G.stock.length}</b>`;
+  const mult=Math.min(2**G.bombUnits,CFG.cap);
+  $("#chipMult").innerHTML=`炸弹 <b>${G.bombCount}</b> · 总倍数 ×<b>${mult}</b>`;
 }
 function renderAll(){renderHand();renderAI();renderStock();renderChips();}
 
@@ -603,7 +658,7 @@ function updateTurnUI(){
 function canHumanAct(){
   return !!(G&&!G.over&&G.turn===0&&G.awaitHuman);
 }
-// 玩家回合（用于按钮可用态：不等 awaitHuman，避免“要先点牌按钮才亮”的窗口）
+// 玩家回合（用于按钮可用态：不等 awaitHuman，避免"要先点牌按钮才亮"的窗口）
 function humanTurn(){
   return !!(G&&!G.over&&G.turn===0);
 }
@@ -771,8 +826,19 @@ async function playRound(){
   await delay(700);
   G.turn=G.dealer;
   clearTable();
+  let roundHadPlay=false; // 防死锁：本圈是否有人成功出过牌
+  let turns=0; const MAX_TURNS=4000; // 硬上限：任何原因都不允许无限循环
+  let watchdog=null; // AI 回合看门狗，超时强制结束本局
 
   while(!G.over){
+    turns++;
+    if(turns>MAX_TURNS){ // 超出硬上限：按剩牌最少者判胜，安全收场
+      const alive=G.players.filter(p=>!p.out);
+      alive.sort((a,b)=>a.hand.length-b.hand.length);
+      if(alive.length)alive[0].out=true;
+      G.over=true;try{await endRound();}catch(_){}
+      return;
+    }
     const p=G.players[G.turn];
     updateTurnUI();
     document.querySelectorAll(".seat").forEach((s,i)=>s.classList.toggle("dim",G.players[i]&&G.players[i].out));
@@ -784,13 +850,17 @@ async function playRound(){
       SEL.clear();updateControls();renderHand();
       act=await waitHuman();
     }else{
+      // 看门狗：AI 回合若 8s 内无推进，强制结束本局，避免标签页假死无法自救
+      clearTimeout(watchdog);
+      watchdog=setTimeout(()=>{ if(G&&!G.over){console.warn("AI 回合超时，强制结束本局");G.over=true;} },8000);
       await delay(650+rnd(550));
       let combo=null;
       try{combo=aiChoose(G.turn);}catch(e){console.error("aiChoose error",e);combo=null;}
       act=combo?{action:"play",combo}:{action:"pass"};
     }
-    if(G.over)return;
+    if(G.over){clearTimeout(watchdog);return;}
 
+    try{
     if(act.action==="pass"){
       p.passStreak++;
       if(p.human){toast("过");}
@@ -802,12 +872,12 @@ async function playRound(){
       // 移除手牌
       const ids=new Set(c.cards.map(x=>x.id));
       p.hand=p.hand.filter(x=>!ids.has(x.id));
-      p.played=true;p.passStreak=0;
+      p.played=true;p.passStreak=0;roundHadPlay=true;
       // ★ 胜利检测：手牌清空立即判定，放在动画之前避免异常跳过
       if(p.hand.length===0){
         p.out=true;G.over=true;
         try{
-          // 与常规出牌一致：先飞牌再落定，避免最后一次出牌“没反应”
+          // 与常规出牌一致：先飞牌再落定，避免最后一次出牌"没反应"
           const from=rectOf(p.human?$("#myHand"):seatEl(G.turn).querySelector(".fan"));
           const zoneR=rectOf($("#playZone"));
           flyCards(c.cards,{left:from.left+from.width/2,top:from.top},
@@ -832,9 +902,9 @@ async function playRound(){
       G.cur={type:c.type,rank:c.rank,len:c.len};
       G.leadBy=G.turn;
       if(c.type==="bomb"){
-        G.bombUnits+=c.len-2;
+        G.bombUnits+=c.len-2;G.bombCount++;
         bombFX();SFX.bomb();SFX.speak("炸弹"+c.len+"张");
-        toast(`💥 ${c.len} 张炸弹！倍数 ×${Math.min(2**G.bombUnits,CFG.cap)}`);
+        toast(`💥 ${c.len} 张炸弹！总倍数 ×${Math.min(2**G.bombUnits,CFG.cap)}`);
         renderChips();
       }else{SFX.play();SFX.speak(comboSpeech(c));}
       if(p.human){SEL.clear();renderHand();}
@@ -844,15 +914,30 @@ async function playRound(){
     // 下家
     const nx=nextAlive(G.turn);
     if(nx===G.leadBy){
+      // 防死锁兜底：底牌已摸完且本圈无人能出牌（如手牌只剩单王等僵局），安全结束本局
+      if(!roundHadPlay&&G.stock.length===0){
+        const alive=G.players.filter(p=>!p.out);
+        alive.sort((a,b)=>a.hand.length-b.hand.length);
+        alive[0].out=true;G.over=true;
+        await endRound();return;
+      }
       // 一圈无人接（或所有人都过）→ 补牌
       await drawPhase();
       if(G.over)return;
       G.cur=null;G.turn=G.leadBy;
       clearTable();
+      roundHadPlay=false;
       await delay(500);
     }else{
       G.turn=nx;
     }
+    }catch(err){ // 单回合任何异常只记录日志并安全收场，绝不中断整个协程
+      console.error("回合处理异常，安全收场:",err);
+      clearTimeout(watchdog);
+      try{G.over=true;await endRound();}catch(_){}
+      return;
+    }
+    clearTimeout(watchdog);
   }
 }
 
@@ -895,24 +980,34 @@ async function endRound(){
   for(const p of G.players){
     if(p.out){rows.push({p,left:0,m:0,spring:false,delta:0,winner:true});continue;}
     const spring=isSpring(p);
-    let m=mult*(spring?2:1);m=Math.min(m,CFG.cap);
+    let m=mult*(spring?2:1);
+    let k=0;
+    if(CFG.handBonus){ // 结算时手里每张大小王/自然2 都 ×2（n 张 → ×2ⁿ）
+      k=p.hand.filter(c=>isWild(c)||c.rank===15).length;
+      if(k>0)m*=2**k;
+    }
+    m=Math.min(m,CFG.cap); // 额外翻倍也受倍数封顶限制
     const loss=p.hand.length*m;
     winScore+=loss;
-    rows.push({p,left:p.hand.length,m,spring,delta:-loss});
+    rows.push({p,left:p.hand.length,m,spring,k,delta:-loss});
   }
   rows.find(r=>r.winner).delta=winScore;
   // 战绩
-  STATS.play++;if(winner.human)STATS.win++;STATS.score+=rows[0].delta;saveStats();
+  STATS.play++;if(winner.human)STATS.win++;STATS.score+=rows[0].delta;
+  STATS.rounds.push({round:G.round,winner:winner.name,mult:Math.min(2**G.bombUnits,CFG.cap),cap:CFG.cap,
+    date:Date.now(),rows:rows.map(r=>({name:r.p.name,delta:r.delta,left:r.left,m:r.m,spring:r.spring,winner:r.winner}))});
+  saveStats();
   // 渲染结算
   $("#resTitle").textContent=winner.human?"🏆 你赢了":"本 局 结 算";
   $("#resSub").textContent=`赢家 ${winner.name} · 战绩 ${STATS.win}胜/${STATS.play}局 · 累计 ${STATS.score} 分`;
   const bombTxt=G.bombUnits?`炸弹 ${G.bombUnits} 单元 → ×${mult}`:"无炸弹 ×1";
-  $("#resMult").innerHTML=`${bombTxt} · 封顶 ×${CFG.cap} · <b>输家失分 = 剩牌 × 倍数${CFG.drawMode==="all"?"":"（单人补）"}</b>`;
+  const bonusTxt=CFG.handBonus?" · <b>王/2 翻倍开</b>":"";
+  $("#resMult").innerHTML=`${bombTxt} · 封顶 ×${CFG.cap}${bonusTxt} · <b>输家失分 = 剩牌 × 倍数${CFG.drawMode==="all"?"":"（单人补）"}</b>`;
   const tb=$("#resTable");
   tb.innerHTML=`<tr><th>名次</th><th>玩家</th><th>剩牌</th><th>倍数</th><th>本局</th></tr>`+
     rows.map((r,i)=>`<tr class="${r.winner?"winner":""}">
       <td class="rk">${r.winner?"👑":i+1}</td><td>${r.p.name}${r.spring?' <span style="color:#b03020;font-size:11px">🌸春天</span>':""}</td>
-      <td>${r.winner?"—":r.left+" 张"}</td><td>${r.winner?"—":"×"+r.m}</td>
+      <td>${r.winner?"—":r.left+" 张"}</td><td>${r.winner?"—":"×"+r.m+(r.k>0?` <span style="color:#8c2f22;font-size:11px">王/2×${r.k}</span>`:"")}</td>
       <td class="${r.delta>=0?"plus":"minus"}">${r.delta>=0?"+":""}${r.delta}</td></tr>`).join("");
   $("#ovResult").classList.remove("hidden");
   if(winner.human)SFX.win();
@@ -980,12 +1075,13 @@ function loadSetup(){
       if([1,2].includes(s.decks))CFG.decks=s.decks;
       if(s.drawMode==="all"||s.drawMode==="one")CFG.drawMode=s.drawMode;
       if(typeof s.cap==="number"&&s.cap>=8)CFG.cap=s.cap;
+      if(typeof s.handBonus==="boolean")CFG.handBonus=s.handBonus;
     }
   }catch(e){}
 }
 function saveSetup(){
   try{localStorage.setItem("gandengyan.cfg",JSON.stringify(
-    {players:CFG.players,decks:CFG.decks,drawMode:CFG.drawMode,cap:CFG.cap}));}catch(e){}
+    {players:CFG.players,decks:CFG.decks,drawMode:CFG.drawMode,cap:CFG.cap,handBonus:CFG.handBonus}));}catch(e){}
 }
 function initSetup(){
   loadSetup();   // 默认读取上次保存的设置
@@ -999,6 +1095,7 @@ function initSetup(){
   });
   buildSeg($("#segDecks"),[{v:1,label:"单副"},{v:2,label:"双副"}],CFG.decks,v=>{CFG.decks=v;refreshDeckNote();saveSetup();});
   buildSeg($("#segDraw"),[{v:"all",label:"全体补牌"},{v:"one",label:"单人补牌"}],CFG.drawMode,v=>{CFG.drawMode=v;saveSetup();});
+  buildSeg($("#segHandBonus"),[{v:true,label:"翻倍"},{v:false,label:"不翻"}],CFG.handBonus,v=>{CFG.handBonus=v;saveSetup();});
   refreshDeckNote();
   $("#capVal").textContent="×"+CFG.cap;
 }
@@ -1039,6 +1136,43 @@ $("#btnRules").addEventListener("click",()=>$("#ovRules").classList.remove("hidd
 $("#btnCloseRules").addEventListener("click",()=>$("#ovRules").classList.add("hidden"));
 $("#btnSound").addEventListener("click",e=>{
   SFX.on=!SFX.on;e.target.textContent=SFX.on?"♪ 开":"♪ 关";
+});
+
+function renderStats(){
+  $("#statSub").textContent=`累计 ${STATS.rounds.length} 局 · 胜率 ${STATS.play?Math.round(STATS.win/STATS.play*100):0}%`;
+  $("#statSum").innerHTML=
+    `<div class="item"><div class="k">当前积分</div><div class="v score">${STATS.score>=0?"+":""}${STATS.score}</div></div>`+
+    `<div class="item"><div class="k">胜场</div><div class="v">${STATS.win}</div></div>`+
+    `<div class="item"><div class="k">总局</div><div class="v">${STATS.play}</div></div>`;
+  const tb=$("#statTable"),empty=$("#statEmpty");
+  if(!STATS.rounds.length){tb.innerHTML="";empty.style.display="";empty.textContent="暂无战绩，先打几局吧";return;}
+  empty.style.display="none";
+  const names=[];
+  STATS.rounds.forEach(r=>r.rows.forEach(x=>{if(!names.includes(x.name))names.push(x.name);}));
+  const totals=Object.fromEntries(names.map(n=>[n,0]));
+  let html=`<tr><th>局次</th><th>赢家</th>`+names.map(n=>`<th>${n}</th>`).join("")+`<th>倍数</th></tr>`;
+  STATS.rounds.forEach(r=>{
+    const map=Object.fromEntries(r.rows.map(x=>[x.name,x]));
+    html+=`<tr class="${r.rows.find(x=>x.winner)?"winner":""}"><td class="rk">${r.round}</td><td>${r.winner}</td>`+
+      names.map(n=>{const x=map[n];if(!x)return"<td>—</td>";totals[n]+=x.delta;
+        return `<td class="${x.delta>=0?"plus":"minus"}">${x.delta>=0?"+":""}${x.delta}</td>`;}).join("")+
+      `<td>×${r.mult}</td></tr>`;
+  });
+  html+=`<tr class="sumrow"><td class="rk">合计</td><td>—</td>`+
+    names.map(n=>`<td class="${totals[n]>=0?"plus":"minus"}">${totals[n]>=0?"+":""}${totals[n]}</td>`).join("")+
+    `<td>—</td></tr>`;
+  tb.innerHTML=html;
+}
+
+$("#btnStats").addEventListener("click",()=>{renderStats();$("#ovStats").classList.remove("hidden");});
+$("#btnCloseStats").addEventListener("click",()=>$("#ovStats").classList.add("hidden"));
+$("#btnClearStats").addEventListener("click",()=>{
+  if(!confirm("确定清空所有战绩统计？此操作不可恢复。"))return;
+  STATS={play:0,win:0,score:0,rounds:[]};
+  try{localStorage.removeItem("gdy_stats");}catch(e){}
+  renderStats();renderChips();
+  $("#ovStats").classList.add("hidden");
+  toast("战绩已清空");
 });
 
 initSetup();
