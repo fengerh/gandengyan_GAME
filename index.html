@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>干瞪眼 · 单机版 v20260722.1610</title>
+<title>干瞪眼 · 单机版 v20260722.2340</title>
 <style>
 :root{
   --felt1:#1e7152; --felt2:#0a3526;
@@ -147,6 +147,8 @@ body{
 #myHand .card:first-child{margin-left:0}
 #myHand .card:hover{transform:translateY(-8px);box-shadow:0 8px 16px rgba(0,0,0,.45);z-index:5}
 #myHand .card.sel{transform:translateY(-16px);box-shadow:0 0 0 2px var(--gold),0 10px 18px rgba(0,0,0,.5);z-index:6}
+/* 取消选中瞬间：鼠标仍悬停，强制回原位并屏蔽 hover，等 mouseleave 后恢复 */
+#myHand .card.snapback,#myHand .card.snapback:hover{transform:none!important;box-shadow:none;z-index:1;transition:none!important}
 #myHand .card.hint{animation:hintGlow 1s ease-in-out infinite}
 @keyframes hintGlow{0%,100%{box-shadow:0 0 0 2px rgba(243,209,137,.4),0 2px 5px rgba(0,0,0,.35)}
   50%{box-shadow:0 0 0 3px var(--gold2),0 0 16px rgba(243,209,137,.8)}}
@@ -188,9 +190,10 @@ body{
 .panel h2{font-family:"STKaiti","KaiTi",serif;font-size:26px;letter-spacing:.3em;color:#7c2d12;
   text-align:center;margin-bottom:4px}
 .panel .sub{text-align:center;font-size:12px;color:#8a7355;letter-spacing:.2em;margin-bottom:18px}
-.frow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed #d8c9a5;flex-wrap:wrap}
+.frow{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:5px 14px;padding:9px 0;border-bottom:1px dashed #d8c9a5}
 .frow:last-of-type{border-bottom:none}
-.frow label{font-weight:700;font-size:14px;min-width:74px;letter-spacing:.1em}
+.frow label{font-weight:700;font-size:14px;min-width:74px;letter-spacing:.1em;grid-column:1}
+.frow .seg,.frow .stepper{grid-column:2;justify-self:start}
 .seg{display:flex;border:1px solid #b39a6a;border-radius:8px;overflow:hidden}
 .seg button{border:none;background:#f7efdc;color:#6b5636;font-family:inherit;font-size:13px;font-weight:700;
   padding:7px 14px;cursor:pointer;transition:background .15s,color .15s}
@@ -202,7 +205,7 @@ body{
 .stepper button:hover{background:#efe2c2}
 .stepper span{min-width:52px;text-align:center;font-weight:800;font-size:15px;background:#fffdf4;
   height:32px;line-height:32px;border-left:1px solid #b39a6a;border-right:1px solid #b39a6a}
-.note{font-size:11px;color:#8a7355;width:100%;padding-left:86px;letter-spacing:.05em}
+.note{font-size:11px;color:#8a7355;grid-column:3;letter-spacing:.03em;line-height:1.5}
 .panel .actions{display:flex;justify-content:center;gap:14px;margin-top:20px}
 .rules-body{font-size:13px;line-height:1.9;color:#4a3a26}
 .rules-body h3{font-family:"STKaiti","KaiTi",serif;color:#7c2d12;letter-spacing:.2em;margin:12px 0 4px;font-size:16px}
@@ -241,8 +244,10 @@ body{
 @media (max-width:640px){
   .plaque small{display:none}
   #chipMult{display:none}
-  .frow label{min-width:60px}
-  .note{padding-left:0}
+  .frow{grid-template-columns:auto 1fr}
+  .frow label{min-width:60px;grid-column:1}
+  .frow .seg,.frow .stepper{grid-column:2}
+  .note{grid-column:1 / -1;padding-left:0}
 }
 </style>
 </head>
@@ -297,6 +302,9 @@ body{
     <div class="frow"><label>用牌</label>
       <div class="seg" id="segDecks"></div>
       <div class="note" id="deckNote"></div></div>
+    <div class="frow"><label>电脑速度</label>
+      <div class="seg" id="segSpeed"></div>
+      <div class="note">慢：电脑思考约 1–2 秒；中：约 0.6–1.2 秒；快：约 0.3–0.6 秒</div></div>
     <div class="frow"><label>补牌方式</label>
       <div class="seg" id="segDraw"></div>
       <div class="note">全体补：一圈无人接牌时，本轮最大者先摸，逆时针每人补一张（默认）<br>单人补：仅本轮最大者摸一张</div></div>
@@ -426,6 +434,15 @@ function comboSpeech(c){
   if(c.type==="dchain")return "连对"+c.len+"对";
   return TYPE_NAME[c.type]||"";
 }
+// 炸弹倍数：3张=2倍，4张=4倍，5张=8倍（2^(len-2)）；len 已含万能牌。
+// 同一局多颗炸弹时倍数相乘（指数累加），上限受 CFG.cap 约束。
+function applyBombFX(c){
+  G.bombUnits += c.len - 2;   // 指数：3→1, 4→2, 5→3 → 2^指数
+  G.bombCount++;
+  bombFX(); SFX.bomb(); SFX.speak("炸弹"+c.len+"张");
+  toast(`💥 ${c.len} 张炸弹！总倍数 ×${Math.min(2**G.bombUnits,CFG.cap)}`);
+  renderChips();
+}
 
 function makeDeck(decks){
   const d=[];let uid=0;
@@ -540,7 +557,7 @@ function sortHand(hand){
 }
 
 /* ================= 4. 全局状态 ================= */
-const CFG={players:4,decks:1,drawMode:"all",cap:64,handBonus:false};
+const CFG={players:4,decks:1,drawMode:"all",cap:64,handBonus:false,aiSpeed:"normal"};
 const NAMES=["你","阿宝","翠花","老王","丽丽","大山","小美","老赵"];
 const AVA_COLORS=["#8c2f22","#2d5f4a","#3a4f7a","#6b4a2a","#5a2d5f","#2a5f6b","#7a3a4f","#4f6b2a"];
 let G=null; // 当局状态
@@ -551,7 +568,7 @@ try{
 }catch(e){}
 const saveStats=()=>{try{localStorage.setItem("gdy_stats",JSON.stringify(STATS));}catch(e){}};
 
-function newGame(){
+function newGame(dealer=0){
   const deck=shuffle(makeDeck(CFG.decks));
   const players=[];
   for(let i=0;i<CFG.players;i++)players.push({
@@ -559,10 +576,10 @@ function newGame(){
   });
   let p=0;
   for(let k=0;k<5;k++)for(let i=0;i<CFG.players;i++)players[i].hand.push(deck[p++]);
-  players[0].hand.push(deck[p++]); // 庄家6张
+  players[dealer].hand.push(deck[p++]); // 庄家6张（发给当前庄家，首出者）
   players.forEach(pl=>pl.hand=sortHand(pl.hand));
-  G={players,dealer:0,stock:deck.slice(p),stockTop:p,cur:null,lead:null,leadBy:-1,
-     turn:0,bombUnits:0,bombCount:0,round:G?G.round+1:1,over:false,awaitHuman:null,runId:0};
+  G={players,dealer,stock:deck.slice(p),stockTop:p,cur:null,lead:null,leadBy:-1,
+     turn:0,bombUnits:0,bombCount:0,round:G?G.round+1:1,over:false,paused:false,awaitHuman:null,runId:0};
 }
 
 /* ================= 5. 渲染 ================= */
@@ -682,8 +699,17 @@ let SEL=new Set();
 const selectedCards=()=>G?G.players[0].hand.filter(c=>SEL.has(c.id)):[];
 function onCardClick(id){
   if(!G||G.over||G.turn!==0)return;
+  const wasSel=SEL.has(id);
   SEL.has(id)?SEL.delete(id):SEL.add(id);
   SFX.select();clearHints();updateControls();updateSelInfo();
+  const el=[...document.querySelectorAll("#myHand .card")].find(e=>e.dataset.id==id);
+  if(!el)return;
+  if(wasSel){
+    el.classList.add("snapback"); // 取消选中瞬间强制回原位并屏蔽 :hover 抬升
+    el.addEventListener("mouseleave",()=>el.classList.remove("snapback"),{once:true});
+  }else{
+    el.classList.remove("snapback"); // 重新选中立即解除残留 snapback，避免被 !important 压住抬升
+  }
 }
 
 /* ================= 6. 动画 ================= */
@@ -796,6 +822,18 @@ function nextAlive(from){
   for(let k=1;k<=CFG.players;k++){const i=(from+k)%CFG.players;if(!G.players[i].out)return i;}
   return -1;
 }
+function aiDelay(){
+  if(CFG.aiSpeed==="slow")return 1100+rnd(900);
+  if(CFG.aiSpeed==="fast")return 280+rnd(320);
+  return 650+rnd(550); // normal
+}
+function waitWhilePaused(){
+  return new Promise(res=>{
+    const myRun=G?G.runId:0;
+    const tick=()=>{ if(!G||!G.paused||G.runId!==myRun)res(); else setTimeout(tick,120); };
+    tick();
+  });
+}
 function waitHuman(){
   return new Promise(res=>{G.awaitHuman=res;updateControls();});
 }
@@ -809,7 +847,7 @@ async function dealAnimation(){
   const from={left:stockR.left, top:stockR.top};
   for(let k=0;k<6;k++){
     for(let i=0;i<CFG.players;i++){
-      if(k===5&&i!==0)continue;
+      if(k===5&&i!==G.dealer)continue; // 第6轮只发给真正的庄家（不再写死玩家0）
       const to=rectOf(i===0?$("#myHand"):seatEl(i).querySelector(".fan"));
       flyCards([{}],from,{left:to.left+to.width/2-20,top:to.top},false,0);
       SFX.deal();
@@ -820,6 +858,8 @@ async function dealAnimation(){
 
 async function playRound(){
   G.runId++;
+  G.paused=false; // 每局开始强制解除暂停，避免上一局残留的暂停标记卡死主循环
+  const myRun=G.runId;
   renderAll();
   await dealAnimation();
   toast(`第 ${G.round} 局 · ${G.players[G.dealer].name} 坐庄`);
@@ -831,13 +871,14 @@ async function playRound(){
   let watchdog=null; // AI 回合看门狗，超时强制结束本局
 
   while(!G.over){
+    if(G.paused){ await waitWhilePaused(); if(G.over||G.runId!==myRun)return; }
     turns++;
     if(turns>MAX_TURNS){ // 超出硬上限：按剩牌最少者判胜，安全收场
       const alive=G.players.filter(p=>!p.out);
       alive.sort((a,b)=>a.hand.length-b.hand.length);
       if(alive.length)alive[0].out=true;
       G.over=true;try{await endRound();}catch(_){}
-      return;
+      clearTimeout(watchdog);return;
     }
     const p=G.players[G.turn];
     updateTurnUI();
@@ -849,11 +890,17 @@ async function playRound(){
     if(p.human){
       SEL.clear();updateControls();renderHand();
       act=await waitHuman();
+      if(G.over||G.runId!==myRun){clearTimeout(watchdog);return;}
+      if(G.paused)continue;
     }else{
       // 看门狗：AI 回合若 8s 内无推进，强制结束本局，避免标签页假死无法自救
       clearTimeout(watchdog);
-      watchdog=setTimeout(()=>{ if(G&&!G.over){console.warn("AI 回合超时，强制结束本局");G.over=true;} },8000);
-      await delay(650+rnd(550));
+      console.log("[AI回合]",G.turn,G.players[G.turn].name,"cur=",G.cur&&G.cur.type,"手牌",G.players[G.turn].hand.length);
+      const runAtSet=G.runId;
+      watchdog=setTimeout(()=>{ if(G&&G.runId===runAtSet&&!G.over){console.warn("AI 回合超时，强制结束本局");G.over=true;} },8000);
+      await delay(aiDelay());
+      if(G.over){clearTimeout(watchdog);return;}
+      if(G.paused){clearTimeout(watchdog); await waitWhilePaused(); if(G.over||G.runId!==myRun)return; continue;}
       let combo=null;
       try{combo=aiChoose(G.turn);}catch(e){console.error("aiChoose error",e);combo=null;}
       act=combo?{action:"play",combo}:{action:"pass"};
@@ -889,8 +936,10 @@ async function playRound(){
           showPlayed(G.turn,c);
           if(p.human){SEL.clear();renderHand();}
         }catch(e){console.error("win fx error",e);}
-        await endRound();
-        return;
+        // ★ 致胜炸弹也要计入倍数与特效（避免收尾炸漏算）
+        if(c.type==="bomb"){applyBombFX(c);}
+      await endRound();
+      clearTimeout(watchdog);return;
       }
       // 动画：从座位飞到桌面
       const from=rectOf(p.human?$("#myHand"):seatEl(G.turn).querySelector(".fan"));
@@ -901,12 +950,8 @@ async function playRound(){
       showPlayed(G.turn,c);
       G.cur={type:c.type,rank:c.rank,len:c.len};
       G.leadBy=G.turn;
-      if(c.type==="bomb"){
-        G.bombUnits+=c.len-2;G.bombCount++;
-        bombFX();SFX.bomb();SFX.speak("炸弹"+c.len+"张");
-        toast(`💥 ${c.len} 张炸弹！总倍数 ×${Math.min(2**G.bombUnits,CFG.cap)}`);
-        renderChips();
-      }else{SFX.play();SFX.speak(comboSpeech(c));}
+      if(c.type==="bomb"){applyBombFX(c);}
+      else{SFX.play();SFX.speak(comboSpeech(c));}
       if(p.human){SEL.clear();renderHand();}
       else renderAI();
       await delay(420);
@@ -919,7 +964,7 @@ async function playRound(){
         const alive=G.players.filter(p=>!p.out);
         alive.sort((a,b)=>a.hand.length-b.hand.length);
         alive[0].out=true;G.over=true;
-        await endRound();return;
+        clearTimeout(watchdog);await endRound();return;
       }
       // 一圈无人接（或所有人都过）→ 补牌
       await drawPhase();
@@ -1076,12 +1121,13 @@ function loadSetup(){
       if(s.drawMode==="all"||s.drawMode==="one")CFG.drawMode=s.drawMode;
       if(typeof s.cap==="number"&&s.cap>=8)CFG.cap=s.cap;
       if(typeof s.handBonus==="boolean")CFG.handBonus=s.handBonus;
+      if(typeof s.aiSpeed==="string"&&["slow","normal","fast"].includes(s.aiSpeed))CFG.aiSpeed=s.aiSpeed;
     }
   }catch(e){}
 }
 function saveSetup(){
   try{localStorage.setItem("gandengyan.cfg",JSON.stringify(
-    {players:CFG.players,decks:CFG.decks,drawMode:CFG.drawMode,cap:CFG.cap,handBonus:CFG.handBonus}));}catch(e){}
+    {players:CFG.players,decks:CFG.decks,drawMode:CFG.drawMode,cap:CFG.cap,handBonus:CFG.handBonus,aiSpeed:CFG.aiSpeed}));}catch(e){}
 }
 function initSetup(){
   loadSetup();   // 默认读取上次保存的设置
@@ -1095,6 +1141,7 @@ function initSetup(){
   });
   buildSeg($("#segDecks"),[{v:1,label:"单副"},{v:2,label:"双副"}],CFG.decks,v=>{CFG.decks=v;refreshDeckNote();saveSetup();});
   buildSeg($("#segDraw"),[{v:"all",label:"全体补牌"},{v:"one",label:"单人补牌"}],CFG.drawMode,v=>{CFG.drawMode=v;saveSetup();});
+  buildSeg($("#segSpeed"),[{v:"slow",label:"慢"},{v:"normal",label:"中"},{v:"fast",label:"快"}],CFG.aiSpeed,v=>{CFG.aiSpeed=v;saveSetup();});
   buildSeg($("#segHandBonus"),[{v:true,label:"翻倍"},{v:false,label:"不翻"}],CFG.handBonus,v=>{CFG.handBonus=v;saveSetup();});
   refreshDeckNote();
   $("#capVal").textContent="×"+CFG.cap;
@@ -1112,25 +1159,27 @@ $("#btnStart").addEventListener("click",async()=>{
 $("#btnNext").addEventListener("click",async()=>{
   $("#ovResult").classList.add("hidden");
   clearStamps();
-  const winnerIdx=G.players.findIndex(p=>p.out);
-  newGame();
-  G.dealer=winnerIdx;
+  let winnerIdx=G.players.findIndex(p=>p.out);
+  if(winnerIdx<0)winnerIdx=G.dealer; // 兜底：极端情况（如看门狗超时）无人 out 时沿用本局庄家，避免 newGame(-1) 抛错卡死
+  newGame(winnerIdx); // 上一局获胜者坐庄：首出且拿 6 张庄家牌
   await playRound();
 });
 $("#btnBackLobby").addEventListener("click",()=>{
+  if(G){G.over=true;G.paused=false;} // 彻底结束当前牌局，回到设置
   $("#ovResult").classList.add("hidden");
   clearStamps();clearTable();
   $("#ovSetup").classList.remove("hidden");
 });
 $("#btnSetup").addEventListener("click",()=>{
-  if(G&&G.awaitHuman)humanAct("pass"); // 解除等待
-  if(G)G.over=true;
+  if(G&&G.awaitHuman)humanAct("pass"); // 解除等待，让循环走到暂停检查点
+  if(G&&!G.over)G.paused=true; // 暂停当前牌局，关闭设置后从原处继续
   clearStamps();
   $("#ovSetup").classList.remove("hidden");
 });
 $("#btnCloseSetup").addEventListener("click",()=>{
   saveSetup();   // 关闭即保存当前设置
   $("#ovSetup").classList.add("hidden");
+  if(G&&G.paused)G.paused=false; // 解除暂停，主循环自动从原处继续
 });
 $("#btnRules").addEventListener("click",()=>$("#ovRules").classList.remove("hidden"));
 $("#btnCloseRules").addEventListener("click",()=>$("#ovRules").classList.add("hidden"));
@@ -1151,7 +1200,8 @@ function renderStats(){
   STATS.rounds.forEach(r=>r.rows.forEach(x=>{if(!names.includes(x.name))names.push(x.name);}));
   const totals=Object.fromEntries(names.map(n=>[n,0]));
   let html=`<tr><th>局次</th><th>赢家</th>`+names.map(n=>`<th>${n}</th>`).join("")+`<th>倍数</th></tr>`;
-  STATS.rounds.forEach(r=>{
+  // 从新到旧展示：最新一局在最上方（合计行仍在底部）
+  [...STATS.rounds].reverse().forEach(r=>{
     const map=Object.fromEntries(r.rows.map(x=>[x.name,x]));
     html+=`<tr class="${r.rows.find(x=>x.winner)?"winner":""}"><td class="rk">${r.round}</td><td>${r.winner}</td>`+
       names.map(n=>{const x=map[n];if(!x)return"<td>—</td>";totals[n]+=x.delta;
