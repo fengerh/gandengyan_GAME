@@ -1,0 +1,10 @@
+{
+  "name": "gandengyan",
+  "version": "1.0.0",
+  "target": "github-pages",
+  "builtAt": "2026-12-27T05:31:44.173Z",
+  "source": "index.html",
+  "sha256": "74a57ac0f463f21cd79b481e5c7b0ba619178813478ea4aeb89dcff29ee7a1fe",
+  "node": "v24.20.0",
+  "platform": "win32"
+}
