@@ -2,17 +2,19 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>干瞪眼 · 单机版 v20260722.2340</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>干瞪眼 · 单机版 v20261227.1150</title>
 <style>
 :root{
   --felt1:#1e7152; --felt2:#0a3526;
   --gold:#e2b25a; --gold2:#f3d189; --goldD:#96702c;
   --red:#c0392b; --ink:#22303a;
   --card-w:clamp(46px,7.2vw,84px);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
 }
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;height:100dvh}
 body{
   font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   color:#f2ead6;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
@@ -37,7 +39,7 @@ body{
   color:var(--gold2);background:rgba(0,0,0,.3);letter-spacing:.08em;white-space:nowrap}
 .chip b{font-size:14px}
 #topbar .spacer{flex:1}
-.btn{cursor:pointer;border:none;border-radius:8px;font-family:inherit;font-weight:700;letter-spacing:.15em;
+.btn{cursor:pointer;touch-action:manipulation;border:none;border-radius:8px;font-family:inherit;font-weight:700;letter-spacing:.15em;
   padding:9px 16px;font-size:13px;color:#2b1a08;background:linear-gradient(180deg,var(--gold2),var(--gold));
   box-shadow:0 3px 0 var(--goldD),0 6px 14px rgba(0,0,0,.4);transition:transform .12s,box-shadow .12s,filter .15s}
 .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
@@ -241,13 +243,119 @@ body{
 @keyframes bannerIn{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.08);opacity:1}
   45%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1.05);opacity:0}}
 
+/* ============ 小屏 / iPhone 自适应 ============ */
 @media (max-width:640px){
+  :root{--card-w:clamp(38px,11.5vw,48px)}
+  html,body{height:100dvh}
+  #topbar{flex-wrap:wrap;gap:5px 6px;padding:calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 6px calc(8px + var(--safe-l))}
+  .plaque{font-size:16px;letter-spacing:.12em;padding:3px 8px 4px 10px;border-width:1.5px}
   .plaque small{display:none}
+  .chip{font-size:11px;padding:3px 8px;letter-spacing:.02em}
+  .chip b{font-size:12px}
   #chipMult{display:none}
-  .frow{grid-template-columns:auto 1fr}
-  .frow label{min-width:60px;grid-column:1}
+  /* 空占位撑满一行，把功能按钮整体换到第二排，避免顶栏横向溢出 */
+  #topbar .spacer{flex:1 0 100%;height:0}
+  #topbar .btn{padding:5px 10px;font-size:11px;letter-spacing:.06em;border-radius:6px}
+  #topbar .btn.ghost{padding:5px 9px}
+  #centerZone{top:42%;gap:12px}
+  #stockPile{width:calc(var(--card-w)*.82);height:calc(var(--card-w)*1.2)}
+  #playZone{min-width:calc(var(--card-w)*3.2);min-height:calc(var(--card-w)*1.3)}
+  #playZone .lead-hint{font-size:13px;letter-spacing:.15em;padding:9px 12px;white-space:nowrap}
+  .seat{gap:3px}
+  .seat .avatar{width:42px;height:42px;font-size:20px;border-width:1.5px}
+  .seat .sname{font-size:10px}
+  .seat .badge{font-size:9px;padding:0 4px}
+  .seat .fan{width:88px;height:26px}
+  .seat .fan i{width:17px;height:25px;margin-left:-8.5px}
+  .seat .cnt{font-size:10px;padding:0 6px;min-width:28px}
+  .seat .stamp{font-size:13px;border-width:2px;padding:1px 5px;top:-10px}
+  #seatB{bottom:calc(6px + var(--safe-b));width:calc(100vw - var(--safe-l) - var(--safe-r));gap:4px}
+  #seatB .seat-row{gap:7px}
+  #seatB .avatar{width:36px;height:36px;font-size:17px}
+  #seatB .seat-meta{gap:5px}
+  #myHand{min-height:calc(var(--card-w)*1.5);padding:0 4px}
+  #myHand .card{margin-left:calc(var(--card-w)*-.48);touch-action:manipulation}
+  #myHand .card:first-child{margin-left:0}
+  #controls{gap:6px;min-height:40px;width:100%;padding:0 8px;justify-content:center}
+  #controls .btn{padding:8px 10px;font-size:12px;letter-spacing:.06em;border-radius:7px;flex:none}
+  #controls .btn.big{padding:9px 20px;font-size:15px}
+  #selInfo{font-size:11px;min-width:0;flex:0 1 auto;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;letter-spacing:.03em}
+  #toast{max-width:calc(100vw - 24px);white-space:normal;text-align:center;font-size:15px;padding:8px 14px;letter-spacing:.1em}
+  .panel{width:calc(100vw - 16px);padding:20px 16px;max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 20px)}
+  .panel h2{font-size:21px;letter-spacing:.2em}
+  .panel .sub{font-size:11px;margin-bottom:12px}
+  .frow{grid-template-columns:auto 1fr;gap:6px 8px;padding:7px 0}
+  .frow label{font-size:13px;min-width:56px;grid-column:1}
   .frow .seg,.frow .stepper{grid-column:2}
-  .note{grid-column:1 / -1;padding-left:0}
+  .seg button{padding:6px 9px;font-size:12px}
+  .stepper button{width:32px;height:30px}
+  .stepper span{min-width:44px;height:30px;line-height:30px;font-size:14px}
+  .note{grid-column:1 / -1;padding-left:0;font-size:10px;line-height:1.4}
+  .panel .actions{gap:10px;margin-top:14px}
+  .panel .actions .btn.big{padding:10px 22px;font-size:15px}
+  .rules-body{font-size:12px;line-height:1.75}
+  .rules-body h3{font-size:14px;margin:9px 0 3px}
+  .rtable{font-size:12px}
+  .rtable th,.rtable td{padding:6px 2px}
+  .stat-sum{gap:10px;padding:8px}
+  .stat-sum .item{min-width:64px}
+  .stat-sum .item .v{font-size:21px}
+  .banner span{font-size:clamp(32px,9vw,48px)}
+}
+/* 更窄的机型（iPhone SE / 320–375px）进一步收紧 */
+@media (max-width:375px){
+  :root{--card-w:clamp(34px,10.5vw,42px)}
+  #chipRound,#chipStock{font-size:10px;padding:2px 6px}
+  #topbar .btn{padding:5px 8px;font-size:10px}
+  #controls .btn{padding:7px 8px;font-size:11px}
+  #controls .btn.big{padding:8px 14px;font-size:14px}
+  #selInfo{font-size:10px}
+}
+/* 竖屏矮机（iPhone SE 等）：把上方电脑位下移，避开两行顶栏 */
+@media (orientation:portrait) and (max-height:620px){
+  #seatB .seat-row{gap:5px}
+  #seatB .avatar{width:32px;height:32px;font-size:15px}
+  #centerZone{top:46%}
+  #playZone .lead-hint{font-size:12px;padding:7px 10px}
+  #toast{top:35%;font-size:12px;padding:5px 10px;letter-spacing:.08em}
+}
+/* 横屏 / 矮屏（含 iPhone 横屏，宽度可能 >640px） */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--card-w:clamp(30px,9.5vh,40px)}
+  #topbar{flex-wrap:nowrap;gap:4px 6px;padding:calc(3px + var(--safe-t)) calc(6px + var(--safe-r)) 3px calc(6px + var(--safe-l))}
+  .plaque{font-size:14px;letter-spacing:.08em;padding:2px 6px 3px 8px;border-width:1.5px;white-space:nowrap}
+  .plaque small{display:none}
+  .chip{font-size:10px;padding:2px 6px;letter-spacing:0}
+  .chip b{font-size:11px}
+  #chipMult{display:none}
+  #topbar .btn{white-space:nowrap;padding:4px 8px;font-size:10px;letter-spacing:.04em;border-radius:6px}
+  #topbar .btn.ghost{padding:4px 7px}
+  #centerZone{top:48%;gap:10px}
+  #stockPile{width:calc(var(--card-w)*.82);height:calc(var(--card-w)*1.2)}
+  #playZone{min-width:calc(var(--card-w)*3.2);min-height:calc(var(--card-w)*1.25)}
+  #playZone .lead-hint{font-size:12px;letter-spacing:.1em;padding:7px 12px;white-space:nowrap}
+  .seat{gap:2px}
+  .seat .avatar{width:30px;height:30px;font-size:14px;border-width:1.5px}
+  .seat .sname{font-size:9px}
+  .seat .badge{font-size:8px;padding:0 3px}
+  .seat .fan{width:76px;height:18px}
+  .seat .fan i{width:13px;height:18px;margin-left:-6.5px}
+  .seat .cnt{font-size:9px;padding:0 5px;min-width:24px}
+  .seat .stamp{font-size:11px;border-width:2px;padding:1px 4px;top:-8px}
+  #seatB{bottom:calc(2px + var(--safe-b));width:calc(100vw - var(--safe-l) - var(--safe-r));gap:2px}
+  #seatB .seat-row{gap:6px}
+  #seatB .avatar{width:28px;height:28px;font-size:13px}
+  #myHand{min-height:calc(var(--card-w)*1.45);padding:0 4px}
+  #myHand .card{margin-left:calc(var(--card-w)*-.48)}
+  #controls{min-height:32px;gap:6px;width:100%;padding:0 8px;justify-content:center}
+  #controls .btn{padding:5px 9px;font-size:11px;letter-spacing:.04em;flex:none}
+  #controls .btn.big{padding:6px 16px;font-size:13px}
+  #selInfo{font-size:10px;min-width:0;flex:0 1 auto;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  #toast{font-size:13px;padding:6px 14px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+  .panel{width:min(92vw,520px);padding:14px 18px;max-height:calc(100dvh - 10px)}
+  .panel h2{font-size:19px}
+  .panel .sub{margin-bottom:8px}
+  .panel .actions{margin-top:10px}
 }
 </style>
 </head>
@@ -608,16 +716,28 @@ function cardEl(c,faceUp=true){
   if(isWild(c))d.classList.add("wild");
   return d;
 }
+const isShortLandscape=()=>window.innerWidth>window.innerHeight&&window.innerHeight<=500;
+const isCompactScreen=()=>window.innerWidth<=640||isShortLandscape();
+const isShortPortrait=()=>window.innerWidth<=640&&window.innerHeight<=620;
+// 座位坐标：桌面端保持原椭圆；小屏收窄椭圆并限制边距，避免左右座位出屏或压住手牌
+function seatPos(i,n){
+  const deg=Math.PI/2 + i*2*Math.PI/n; // 正南(deg=π/2)固定留给人类#seatB
+  const land=isShortLandscape();
+  if(!isCompactScreen())return{x:50+41*Math.cos(deg),y:clamp(46+33*Math.sin(deg),13,72)};
+  if(land)return{x:clamp(50+41*Math.cos(deg),10,90),y:clamp(45+22*Math.sin(deg),18,62)};
+  return{
+    x:clamp(50+36*Math.cos(deg),14,86),
+    y:clamp(44+30*Math.sin(deg),isShortPortrait()?24:19,70)
+  };
+}
 function buildSeats(){
   const box=$("#aiSeats");box.innerHTML="";
   const n=CFG.players;
   for(let i=1;i<n;i++){
-    // 正南(deg=π/2)固定留给人类#seatB，电脑位从正南起沿圆周均匀铺开，永不落在正南
-    const deg=Math.PI/2 + i*2*Math.PI/n;
-    const x=50+41*Math.cos(deg), y=46+33*Math.sin(deg);
+    const pos=seatPos(i,n);
     const s=document.createElement("div");
     s.className="seat";s.id="seat"+i;
-    s.style.left=x+"%";s.style.top=clamp(y,13,72)+"%";
+    s.style.left=pos.x+"%";s.style.top=pos.y+"%";
     s.innerHTML=`<div class="stamp"></div>
       <div class="avatar" style="background:radial-gradient(circle at 35% 30%,${AVA_COLORS[i]},#1c120a)">${NAMES[i][0]}</div>
       <div class="sname">${NAMES[i]} <span class="badge" style="display:none">庄</span></div>
@@ -625,8 +745,27 @@ function buildSeats(){
     box.appendChild(s);
   }
 }
+function layoutSeats(){
+  for(let i=1;i<CFG.players;i++){
+    const el=$("#seat"+i);if(!el)continue;
+    const pos=seatPos(i,CFG.players);
+    el.style.left=pos.x+"%";el.style.top=pos.y+"%";
+  }
+}
+// 按视口与当前最多手牌数动态缩放牌宽，防止补牌后手牌溢出小屏
+function fitCardWidth(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const compact=isCompactScreen(),land=isShortLandscape();
+  const base=land?clamp(vh*.095,30,40):compact?clamp(vw*.115,38,48):clamp(vw*.072,46,84);
+  const maxHand=G?Math.max(...G.players.map(p=>p.hand.length)):8;
+  const avail=compact?vw-24:Math.min(vw*.94,900)-16;
+  const step=compact?.52:.58;
+  const cw=clamp(Math.min(base,avail/(1+Math.max(0,maxHand-1)*step)),compact?28:38,84);
+  document.documentElement.style.setProperty("--card-w",cw.toFixed(1)+"px");
+}
 function seatEl(i){return i===0?$("#seatB"):$("#seat"+i);}
 function renderHand(){
+  fitCardWidth();
   const box=$("#myHand");box.innerHTML="";
   const me=G.players[0];
   me.hand.forEach(c=>{
@@ -643,9 +782,10 @@ function renderAI(){
     const p=G.players[i],el=seatEl(i);
     const fan=el.querySelector(".fan");fan.innerHTML="";
     const show=Math.min(p.hand.length,7);
+    const step=isCompactScreen()?(isShortLandscape()?9:10):13;
     for(let k=0;k<show;k++){
       const c=document.createElement("i");
-      c.style.transform=`translateX(${(k-(show-1)/2)*13}px) rotate(${(k-(show-1)/2)*4}deg)`;
+      c.style.transform=`translateX(${(k-(show-1)/2)*step}px) rotate(${(k-(show-1)/2)*4}deg)`;
       fan.appendChild(c);
     }
     el.querySelector(".cnt").textContent=p.hand.length+" 张";
@@ -762,9 +902,13 @@ function showPlayed(playerIdx,combo,fresh=true){
   d.style.left=clamp(x,60,zoneR.width-40)+"px";d.style.top=clamp(y,40,zoneR.height-20)+"px";
   const stack=document.createElement("div");stack.className="pstack";
   const sorted=sortHand(combo.cards);
+  const compact=isCompactScreen();
+  const cw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--card-w"))||46;
+  const step=compact?Math.round(cw*.5):26;
   sorted.forEach((c,k)=>{
     const el=cardEl(c);
-    el.style.position="absolute";el.style.left=(k*26-combo.cards.length*10)+"px";el.style.top="0px";
+    const left=compact?(k-(combo.cards.length-1)/2)*step-cw/2:(k*26-combo.cards.length*10);
+    el.style.position="absolute";el.style.left=left+"px";el.style.top="0px";
     el.style.transform=`rotate(${(k-(combo.cards.length-1)/2)*3}deg)`;
     stack.appendChild(el);
   });
@@ -1225,7 +1369,14 @@ $("#btnClearStats").addEventListener("click",()=>{
   toast("战绩已清空");
 });
 
+// 旋转屏幕 / 地址栏伸缩 / 窗口尺寸变化时重算座位与牌宽
+function onResize(){layoutSeats();fitCardWidth();}
+window.addEventListener("resize",onResize);
+window.addEventListener("orientationchange",()=>setTimeout(onResize,120));
+if(window.visualViewport)window.visualViewport.addEventListener("resize",onResize);
+
 initSetup();
+onResize();
 </script>
 </body>
 </html>
