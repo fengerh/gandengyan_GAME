@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>干瞪眼 · 单机版 v20261227.1150</title>
+<title>干瞪眼 · 单机版 v20261227.1350</title>
 <style>
 :root{
   --felt1:#1e7152; --felt2:#0a3526;
@@ -319,10 +319,14 @@ body{
   #playZone .lead-hint{font-size:12px;padding:7px 10px}
   #toast{top:35%;font-size:12px;padding:5px 10px;letter-spacing:.08em}
 }
-/* 横屏 / 矮屏（含 iPhone 横屏，宽度可能 >640px） */
+/* 横屏 / 矮屏（含 iPhone 横屏，宽度可能 >640px）
+   --chrome-t/b 由 JS 按浏览器地址栏/底部工具栏实测写入，让牌桌只占可见区域 */
 @media (orientation:landscape) and (max-height:500px){
   :root{--card-w:clamp(30px,9.5vh,40px)}
-  #topbar{flex-wrap:nowrap;gap:4px 6px;padding:calc(3px + var(--safe-t)) calc(6px + var(--safe-r)) 3px calc(6px + var(--safe-l))}
+  #topbar{top:calc(var(--chrome-t,0px) + var(--safe-t));
+    flex-wrap:nowrap;gap:4px 6px;padding:calc(3px + var(--safe-t)) calc(6px + var(--safe-r)) 3px calc(6px + var(--safe-l))}
+  #table{top:calc(var(--chrome-t,0px) + var(--safe-t));bottom:calc(var(--chrome-b,0px) + var(--safe-b));
+    left:var(--safe-l);right:var(--safe-r)}
   .plaque{font-size:14px;letter-spacing:.08em;padding:2px 6px 3px 8px;border-width:1.5px;white-space:nowrap}
   .plaque small{display:none}
   .chip{font-size:10px;padding:2px 6px;letter-spacing:0}
@@ -330,29 +334,30 @@ body{
   #chipMult{display:none}
   #topbar .btn{white-space:nowrap;padding:4px 8px;font-size:10px;letter-spacing:.04em;border-radius:6px}
   #topbar .btn.ghost{padding:4px 7px}
-  #centerZone{top:48%;gap:10px}
-  #stockPile{width:calc(var(--card-w)*.82);height:calc(var(--card-w)*1.2)}
-  #playZone{min-width:calc(var(--card-w)*3.2);min-height:calc(var(--card-w)*1.25)}
-  #playZone .lead-hint{font-size:12px;letter-spacing:.1em;padding:7px 12px;white-space:nowrap}
-  .seat{gap:2px}
-  .seat .avatar{width:30px;height:30px;font-size:14px;border-width:1.5px}
+  #centerZone{top:37%;gap:8px}
+  #stockPile{width:calc(var(--card-w)*.78);height:calc(var(--card-w)*1.15)}
+  #playZone{min-width:calc(var(--card-w)*3.2);min-height:calc(var(--card-w)*1.2)}
+  #playZone .lead-hint{font-size:12px;letter-spacing:.1em;padding:6px 12px;white-space:nowrap}
+  .seat{gap:1px}
+  .seat .avatar{width:28px;height:28px;font-size:13px;border-width:1.5px}
   .seat .sname{font-size:9px}
   .seat .badge{font-size:8px;padding:0 3px}
-  .seat .fan{width:76px;height:18px}
-  .seat .fan i{width:13px;height:18px;margin-left:-6.5px}
-  .seat .cnt{font-size:9px;padding:0 5px;min-width:24px}
+  .seat .fan{width:70px;height:16px}
+  .seat .fan i{width:12px;height:16px;margin-left:-6px}
+  .seat .cnt{font-size:9px;padding:0 4px;min-width:22px}
   .seat .stamp{font-size:11px;border-width:2px;padding:1px 4px;top:-8px}
-  #seatB{bottom:calc(2px + var(--safe-b));width:calc(100vw - var(--safe-l) - var(--safe-r));gap:2px}
-  #seatB .seat-row{gap:6px}
-  #seatB .avatar{width:28px;height:28px;font-size:13px}
-  #myHand{min-height:calc(var(--card-w)*1.45);padding:0 4px}
+  #seatB{bottom:2px;width:100%;gap:1px}
+  #seatB .seat-row{gap:5px}
+  #seatB .avatar{width:24px;height:24px;font-size:12px}
+  #seatB .seat-meta{gap:4px}
+  #myHand{min-height:calc(var(--card-w)*1.32);padding:0 4px}
   #myHand .card{margin-left:calc(var(--card-w)*-.48)}
-  #controls{min-height:32px;gap:6px;width:100%;padding:0 8px;justify-content:center}
-  #controls .btn{padding:5px 9px;font-size:11px;letter-spacing:.04em;flex:none}
-  #controls .btn.big{padding:6px 16px;font-size:13px}
-  #selInfo{font-size:10px;min-width:0;flex:0 1 auto;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-  #toast{font-size:13px;padding:6px 14px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}
-  .panel{width:min(92vw,520px);padding:14px 18px;max-height:calc(100dvh - 10px)}
+  #controls{min-height:28px;gap:5px;width:100%;padding:0 8px;justify-content:center}
+  #controls .btn{padding:4px 8px;font-size:10px;letter-spacing:.04em;flex:none}
+  #controls .btn.big{padding:5px 14px;font-size:12px}
+  #selInfo{font-size:10px;min-width:0;flex:0 1 auto;max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  #toast{top:auto;bottom:calc(var(--chrome-b,0px) + 108px);font-size:12px;padding:5px 12px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+  .panel{width:min(92vw,520px);padding:14px 18px;max-height:calc(100dvh - var(--chrome-t,0px) - var(--chrome-b,0px) - 10px)}
   .panel h2{font-size:19px}
   .panel .sub{margin-bottom:8px}
   .panel .actions{margin-top:10px}
@@ -724,7 +729,7 @@ function seatPos(i,n){
   const deg=Math.PI/2 + i*2*Math.PI/n; // 正南(deg=π/2)固定留给人类#seatB
   const land=isShortLandscape();
   if(!isCompactScreen())return{x:50+41*Math.cos(deg),y:clamp(46+33*Math.sin(deg),13,72)};
-  if(land)return{x:clamp(50+41*Math.cos(deg),10,90),y:clamp(45+22*Math.sin(deg),18,62)};
+  if(land)return{x:clamp(50+41*Math.cos(deg),10,90),y:clamp(47+20*Math.sin(deg),28,58)};
   return{
     x:clamp(50+36*Math.cos(deg),14,86),
     y:clamp(44+30*Math.sin(deg),isShortPortrait()?24:19,70)
@@ -1369,8 +1374,22 @@ $("#btnClearStats").addEventListener("click",()=>{
   toast("战绩已清空");
 });
 
-// 旋转屏幕 / 地址栏伸缩 / 窗口尺寸变化时重算座位与牌宽
-function onResize(){layoutSeats();fitCardWidth();}
+// 估算浏览器顶/底工具栏占用的高度（viewport-fit=cover 下 fixed 元素可能被其遮挡）
+function updateChrome(){
+  let t=0,b=0;
+  if(isShortLandscape()){
+    const vv=window.visualViewport;
+    const screenDiff=Math.max(0,(window.screen&&window.screen.height||0)-window.innerHeight);
+    const vvDiff=vv?Math.max(0,window.innerHeight-vv.height):0;
+    const total=Math.min(140,Math.max(screenDiff,vvDiff));
+    t=Math.round(Math.min(72,total*.55));b=Math.round(Math.min(72,total-t));
+  }
+  const st=document.documentElement.style;
+  st.setProperty("--chrome-t",t+"px");
+  st.setProperty("--chrome-b",b+"px");
+}
+// 旋转屏幕 / 地址栏伸缩 / 窗口尺寸变化时重算浏览器留白、座位与牌宽
+function onResize(){updateChrome();layoutSeats();fitCardWidth();}
 window.addEventListener("resize",onResize);
 window.addEventListener("orientationchange",()=>setTimeout(onResize,120));
 if(window.visualViewport)window.visualViewport.addEventListener("resize",onResize);
